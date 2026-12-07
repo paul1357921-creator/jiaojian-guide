@@ -66,6 +66,11 @@ header.top p{margin:0;color:var(--muted);font-size:.92rem}
 .mark:active{transform:scale(.97)}
 .qno{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;margin-top:8px}
 .vids a{display:block;padding:6px 0}
+.vidpanel{border:2px solid var(--accent,#2f5d50)}
+.vidpanel video{width:100%;border-radius:10px;margin-top:10px;background:#000;aspect-ratio:16/9}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.vtabs .btn{flex:1 1 30%;font-size:14px;padding:8px 6px;display:flex;flex-direction:column;align-items:center}
+.vtabs small{font-size:12px;opacity:.75}
 .log{list-style:none;padding:0;margin:0;font-size:.9rem}
 .log li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;justify-content:space-between}
 .log li:last-child{border-bottom:0}
@@ -218,11 +223,29 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("已複製，到 NotebookLM 貼上"),()=>{
   const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();toast("已複製，到 NotebookLM 貼上")})}
 
+const VIDS=[["v1","① 每天怎麼練","1:15"],["v2","② 記錄與每週小結","1:05"],["v3","③ 其他好用的功能","1:04"]];
+const VKEY="jiaojian-guide-vids";
+function vidPanel(){
+  const st=JSON.parse(localStorage.getItem(VKEY)||'{"open":true,"cur":0}');
+  if(!st.open) return `<div class="panel vidbar"><button class="btn" onclick="vidToggle(true)">▶ 看使用教學影片（3 支，共 3 分半）</button></div>`;
+  const v=VIDS[st.cur];
+  return `<div class="panel vidpanel">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">▶ 第一次用？先看教學影片</h2><button class="btn" onclick="vidToggle(false)">收起</button></div>
+    <p class="muted">3 支短片，共 3 分半。照著做一次就會用了。</p>
+    <div class="vtabs">${VIDS.map((x,i)=>`<button class="btn${i===st.cur?" primary":""}" onclick="vidPick(${i})">${x[1]}<small>${x[2]}</small></button>`).join("")}</div>
+    <video id="tvid" controls playsinline preload="none" poster="videos/${v[0]}.jpg" src="videos/${v[0]}.mp4"></video>
+  </div>`;
+}
+function vidSet(o){const st=Object.assign(JSON.parse(localStorage.getItem(VKEY)||'{"open":true,"cur":0}'),o);localStorage.setItem(VKEY,JSON.stringify(st));home();}
+function vidToggle(open){vidSet({open})}
+function vidPick(i){vidSet({cur:i});const el=document.getElementById("tvid");if(el){el.play().catch(()=>{})}}
+
 function home(){
   const sg=suggest();
   const recent=DB.log.slice(-6).reverse();
   app.innerHTML=`
   <header class="top"><h1>教檢共學指南</h1><p>國民小學類科．五科一頁看完，點進去就能練</p></header>
+  ${vidPanel()}
   <div class="stats">
     <div class="stat"><b>${daysLeft()}</b><span>天後考試（${EXAM_DATE.slice(5).replace("-","/")}）</span></div>
     <div class="stat"><b>${streak()}</b><span>連續讀書天數</span></div>
