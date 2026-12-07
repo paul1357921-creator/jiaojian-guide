@@ -237,6 +237,7 @@ function home(){
       <button class="btn" onclick="copy(diag('${sg.s.id}',${sg.u}))">複製今天的問法</button>
     </div>
   </div>
+  ${pastePanel("")}
   <div class="subjects">
    ${S.map(s=>{const n=unitsTouched(s.id);const t=tally(s.id);return `
     <button class="subj" onclick="go('${s.id}')">
@@ -254,8 +255,9 @@ function home(){
     <h2>每天怎麼用</h2>
     <p>1. 按「今天讀這個」或點一科，打開那科的 NotebookLM。</p>
     <p>2. 按「複製」把問法貼進對話框，它會出題、先不給答案。</p>
-    <p>3. 跟 AI 只要回答案（例如「1. B」）就好；<b>會、猜對、錯在這頁按按鈕記</b>，不用打符號。</p>
+    <p>3. 作答時只寫答案，<b>沒把握的在後面加「?」</b>，例如「1. C / 2. D? / 3. A」。AI 批改時會照這個判斷：答對沒加?＝會、答對有加?＝猜對、答錯＝錯。</p>
     <p>4. 猜對和錯的題目，請 AI 講清楚，再出一題同觀念的題目。</p>
+    <p>5. 讀完跟 AI 說「今天到這裡」，它會給一行「今日紀錄｜…」。複製那一行，貼到這頁的「貼上今天的紀錄」，題號和會／猜對／錯就一起記好了。</p>
     <p class="muted">讀不完沒關係，有讀就算。每週留一天空白日補進度。</p>
   </div>
   <div class="panel">
@@ -269,7 +271,7 @@ function home(){
   </div>
   <div class="panel">
     <h2>最近的紀錄</h2>
-    ${recent.length?`<ul class="log">${recent.map(logItem).join("")}</ul>`:`<p class="muted">還沒有紀錄。做完題目按「會／猜對／錯」就會出現在這裡。</p>`}
+    ${recent.length?`<ul class="log">${recent.map(logItem).join("")}</ul>`:`<p class="muted">還沒有紀錄。貼上 NotebookLM 給的「今日紀錄」，就會出現在這裡。</p>`}
     <div class="row" style="margin-top:10px">
       <button class="btn small" onclick="report()">複製本週小結（傳給陪讀的人）</button>
       <button class="btn small" onclick="exportData()">備份紀錄</button>
@@ -307,6 +309,7 @@ function go(sid,open){
       <a class="btn primary" href="${s.nb}" target="_blank" rel="noopener">打開這科的 NotebookLM</a>
     </div>
   </div>
+  ${pastePanel(s.id)}
   ${s.units.map((u,i)=>unitBlock(s,i+1,open===i+1)).join("")}
   <div class="panel">
     <h2>這科好用的問法</h2>
@@ -326,11 +329,11 @@ function unitBlock(s,n,open){
     ${prompts(s.id,n).map(p=>`<div class="prompt"><span>${esc(p)}</span><button class="btn small" onclick='copy(${JSON.stringify(p)})'>複製</button></div>`).join("")}
     <div class="row" style="margin-top:6px"><a class="btn small" href="${s.nb}" target="_blank" rel="noopener">打開 NotebookLM</a></div>
     ${vids.length?`<h4>解說影片</h4><div class="vids">${vids.map(v=>`<a href="${VIDEO_PAGE}" target="_blank" rel="noopener">第 ${v} 集｜${esc(VIDEO_TITLES[v])}</a>`).join("")}</div>`:""}
-    <h4>做完一題，按一下記錄</h4>
-    <div class="marks">
+    <h4>手動記一題（沒用「貼上今天的紀錄」時）</h4>
+    <input class="qno" id="q-${key}" placeholder="先填題號，例：115-選3">
+    <div class="marks" style="margin-top:8px">
       ${["ok","mid","bad"].map(m=>`<button class="mark ${m}" onclick="rec('${s.id}',${n},'${m}')">${MARK[m].t}<small>${MARK[m].s}</small></button>`).join("")}
     </div>
-    <input class="qno" id="q-${key}" placeholder="題號（可不填），例：115-選3">
     <div class="row" style="margin-top:8px"><button class="btn small" onclick="undo('${s.id}',${n})">復原上一筆</button></div>
     <h4>我的筆記連結</h4>
     <div class="notes">${notes.map((x,i)=>`<div class="row"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name||x.url)}</a><button class="btn small" onclick="delNote('${key}',${i})">刪除</button></div>`).join("")||`<span class="muted">把 NotebookLM 產生的摘要、你自己的 Google 文件或影片連結貼在這裡，下次一點就到。</span>`}</div>
@@ -340,6 +343,34 @@ function unitBlock(s,n,open){
 function rec(sid,u,m){const el=document.getElementById("q-"+sid+"-"+u);const q=el?el.value.trim():"";
   DB.log.push({d:today(),s:sid,u,m,q});save();toast("記下了："+MARK[m].t);go(sid,u)}
 function undo(sid,u){for(let i=DB.log.length-1;i>=0;i--){if(DB.log[i].s===sid&&DB.log[i].u===u){DB.log.splice(i,1);save();toast("已復原");go(sid,u);return}}toast("這單元沒有紀錄")}
+const MK={"會":"ok","○":"ok","猜對":"mid","△":"mid","錯":"bad","×":"bad","X":"bad","x":"bad"};
+const END_ASK="今天到這裡，請給我今日紀錄。";
+function pastePanel(sid){const id="paste-"+(sid||"home");const s=S.find(x=>x.id===sid)||S[0];
+  return `<div class="panel">
+    <h2>貼上今天的紀錄</h2>
+    <p class="muted">讀完跟 NotebookLM 說「今天到這裡」，把它給的「今日紀錄｜…」整段複製，貼在下面。</p>
+    <div class="row"><button class="btn small" onclick='copy(END_ASK)'>複製「今天到這裡」</button></div>
+    <textarea class="qno" id="${id}" rows="3" placeholder="今日紀錄｜${esc(s.name)}｜第1${s.unitWord}｜115-選3 會、112-選8 猜對、113-選15 錯"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" onclick="importLog('${sid}')">記下來</button></div>
+  </div>`}
+function parseLog(text,sid){const out=[];
+  String(text).replace(/[*`>#]/g,"").split(/\n+/).forEach(raw=>{const line=raw.trim();
+    const um=line.match(/第\s*(\d+)\s*(章|單元)/);if(!um)return;
+    const s=S.find(x=>line.includes(x.name))||S.find(x=>line.includes(x.name.slice(0,3)))||S.find(x=>x.id===sid);if(!s)return;
+    const u=+um[1];if(u<1||u>s.units.length)return;
+    const tail=line.slice(line.indexOf(um[0])+um[0].length).replace(/^[\s｜|:：]+/,"");
+    tail.split(/[、，,；;]/).forEach(it=>{const t=it.trim().replace(/[。.]+$/,"");
+      const m=t.match(/^(.*?)[\s：:]*(猜對|會|錯|○|△|×|X|x)$/);
+      if(m)out.push({s:s.id,u,m:MK[m[2]],q:m[1].trim()})})});
+  return out}
+function importLog(sid){const el=document.getElementById("paste-"+(sid||"home"));const items=parseLog(el.value,sid);
+  if(!items.length){toast("看不懂這段：請貼 NotebookLM 給的「今日紀錄｜…」那一行");return}
+  const d=today();const fresh=items.filter(x=>!(x.q&&DB.log.some(y=>y.d===d&&y.s===x.s&&y.u===x.u&&y.q===x.q)));
+  const skip=items.length-fresh.length;
+  if(!fresh.length){toast("這些題目今天都記過了");return}
+  const list=fresh.map(x=>{const s=S.find(y=>y.id===x.s);return `${s.name} 第 ${x.u} ${s.unitWord}　${x.q||"（沒寫題號）"}　${MARK[x.m].t}`}).join("\n");
+  if(!confirm(`要記下這 ${fresh.length} 題嗎？\n\n${list}`+(skip?`\n\n（另有 ${skip} 題今天已記過，會略過）`:"")))return;
+  fresh.forEach(x=>DB.log.push({d,...x}));save();toast(`記下 ${fresh.length} 題`);sid?go(sid):home()}
 function addNote(key){const el=document.getElementById("n-"+key);const url=el.value.trim();if(!/^https?:\/\//.test(url)){toast("請貼上 http 開頭的連結");return}
   const name=prompt("幫這個連結取個名字（可留空）","")||"";(DB.notes[key]=DB.notes[key]||[]).push({url,name});save();const [sid,u]=key.split("-");go(sid,+u)}
 function delNote(key,i){if(!confirm("刪除這個連結？"))return;DB.notes[key].splice(i,1);save();const [sid,u]=key.split("-");go(sid,+u)}
