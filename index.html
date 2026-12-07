@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>教檢共學指南｜國小類科五科</title>
+<style>
+:root{
+  --bg:#f6f3ec; --card:#fffdf8; --ink:#23211c; --muted:#6d685d; --line:#e4ddcf;
+  --accent:#2f5d50; --accent-soft:#e3ede8;
+  --ok:#2f7d4f; --mid:#b7791f; --bad:#b4442f;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.65}
+a{color:var(--accent)}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+header.top{padding:8px 0 4px}
+header.top h1{font-size:1.45rem;margin:0 0 2px;letter-spacing:.02em}
+header.top p{margin:0;color:var(--muted);font-size:.92rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 10px;text-align:center}
+.stat b{display:block;font-size:1.6rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
+.panel h2{font-size:1.1rem;margin:0 0 8px}
+.panel p{margin:6px 0}
+.muted{color:var(--muted);font-size:.9rem}
+.warn{background:#fbf1e3;border-color:#ecd3ab}
+.subjects{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.subj{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s, transform .15s}
+.subj:hover{border-color:var(--accent);transform:translateY(-1px)}
+.subj h3{margin:0 0 2px;font-size:1.05rem}
+.subj .meta{font-size:.82rem;color:var(--muted)}
+.bar{height:8px;background:#ece6d9;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:10px;padding:9px 14px;font:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;min-height:42px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{padding:6px 10px;min-height:34px;font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.back{margin:4px 0 10px}
+.unit{border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0;overflow:hidden}
+.unit summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.unit summary::-webkit-details-marker{display:none}
+.unit .num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+.unit .ttl{flex:1}
+.unit .ttl b{display:block}
+.unit .ttl small{color:var(--muted);font-size:.82rem}
+.unit .tally{font-size:.8rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.unit .body{padding:0 14px 14px;border-top:1px dashed var(--line)}
+.unit .body h4{font-size:.92rem;margin:14px 0 6px;color:var(--muted);font-weight:600}
+.prompt{display:flex;gap:8px;align-items:flex-start;background:var(--bg);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:.92rem}
+.prompt span{flex:1}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mark{border:2px solid;border-radius:12px;padding:10px 4px;font:inherit;font-size:1rem;font-weight:700;cursor:pointer;background:#fff;min-height:56px}
+.mark small{display:block;font-weight:400;font-size:.75rem}
+.mark.ok{border-color:var(--ok);color:var(--ok)}
+.mark.mid{border-color:var(--mid);color:var(--mid)}
+.mark.bad{border-color:var(--bad);color:var(--bad)}
+.mark:active{transform:scale(.97)}
+.qno{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;margin-top:8px}
+.vids a{display:block;padding:6px 0}
+.log{list-style:none;padding:0;margin:0;font-size:.9rem}
+.log li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;justify-content:space-between}
+.log li:last-child{border-bottom:0}
+.tag{font-size:.78rem;border-radius:99px;padding:1px 8px;border:1px solid}
+.tag.ok{color:var(--ok)} .tag.mid{color:var(--mid)} .tag.bad{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:.92}
+.notes-input{display:flex;gap:6px;margin-top:6px}
+.notes-input input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.9rem}
+.notes a{display:block;font-size:.9rem;padding:3px 0;word-break:break-all}
+table.rules{width:100%;border-collapse:collapse;font-size:.9rem}
+table.rules td,table.rules th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.today{border-left:4px solid var(--accent)}
+@media (max-width:480px){.stat b{font-size:1.35rem}.wrap{padding:14px 12px 80px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== 資料（改內容只要改這裡） ====== */
+const EXAM_DATE = "2027-06-13";
+const S = [
+ {id:"math", name:"數學", time:"80 分鐘", score:"選擇 52／非選 30／綜合 18",
+  nb:"https://notebook.google.com/notebook/9945ae88-c882-439d-b7ef-c72d309971db",
+  tip:"教材教法全拿、普通數學撿分；手寫題套六種套路。★ 必拿、★★ 努力拿、★★★ 放掉。",
+  unitWord:"章",
+  units:[
+   ["測量的比較方法與迷思","直接比較、間接比較、個別單位、普遍單位；保留概念；讀尺讀秤【常考】"],
+   ["時間、統計與機率","時刻與時間量、鐘面、圖表選擇與報讀、國小的可能性【常考】"],
+   ["文字題、除法、分數、運算性質","文字題解題、包含除與等分除、分數的單位量、等號與運算律【常考】"],
+   ["比與比例、數與位值、幾何","比例推理、位值概念、幾何形體；只寫 ★ 題"],
+   ["手寫題六種套路","布情境、畫圖、說明理由……把非選擇題套進固定寫法"],
+   ["普通數學撿分題","只撿會的分數，★★★ 直接放掉"],
+   ["模擬考","整份計時寫，寫完再請 AI 逐題批改"]
+  ],
+  videos:{1:[1,2,3],2:[4,5,6,7,8],3:[9,10,11,12]},
+  asks:["第 5 章的六種手寫題套路，用一張表整理給我，每個附一題例題。",
+        "哪些迷思概念考最多次？列出題號。",
+        "我錯了 115-選9，請用生活例子再解釋一次。"]},
+ {id:"guo", name:"國語文能力測驗", time:"100 分鐘", score:"選擇 50／綜合 20／寫作 30",
+  nb:"https://notebook.google.com/notebook/566d2337-96a2-44dd-adac-b4fbba04fc77",
+  tip:"選擇題幾乎全是閱讀理解題組，不是背字音字形；寫作 30 分最重，每週寫一篇。",
+  unitWord:"單元",
+  units:[
+   ["找主旨與作者觀點","看首段、末段和轉折句，選項要涵蓋全文"],
+   ["段落作用與舉例用意","想這段和前後文的關係：引起動機、舉證、對比、轉折、呼應"],
+   ["詞句意涵與推論應用","回原文找那一句的前後兩句，再用自己的話翻一次"],
+   ["字音、字形、字義","每年固定幾題，答對就是賺到"],
+   ["修辭與寫作手法","雙關、借景抒情、誇飾、曲筆"],
+   ["文言文與古典詩詞","看懂引用的文言句子、判斷詩句心境"],
+   ["綜合題短答＋寫作","四種短答問法；寫作用四段架構，每週一篇"]
+  ],
+  asks:["給我 115 年第 21–25 題的題組，先不要給答案。",
+        "把六年考過的字音題全部列出來，做成一張表。",
+        "今年寫作如果出『教室裡的一扇窗』，幫我審題：關鍵詞是什麼？可以寫哪三種方向？",
+        "我寫了一篇『被擁抱的那一刻』，請先只看立意和結構。"]},
+ {id:"edu", name:"教育理念與實務", time:"80 分鐘", score:"選擇 50／非選 30／綜合 20",
+  nb:"https://notebook.google.com/notebook/774af3ad-9008-422f-ae84-f5d0e0cdd543",
+  tip:"選擇題多是「某老師做了什麼＋理論名稱」。理論卡：人名—主張—教室例子；手寫題用「定義→套到情境→具體做法」。",
+  unitWord:"單元",
+  units:[
+   ["教育價值、知識與思辨","工具價值與非工具價值"],
+   ["教育哲學與教師角色","存在主義、實用主義、進步主義……教師是什麼角色"],
+   ["倫理、正義與融合教育","義務論、效益論、正義論、融合教育"],
+   ["互動、文化與自我認知","符號互動、文化資本"],
+   ["教育功能與不平等","功能論、衝突論"],
+   ["課程知識、權力與批判","課程知識與權力、批判觀點"],
+   ["學校組織與教師專業","學校組織特性、教師專業發展"],
+   ["領導、決策與激勵","領導理論、決策模式、激勵理論"],
+   ["法規與校園處置","穿插在其他單元之間讀；考題依當年法規"]
+  ],
+  asks:["把『教育哲學』單元考過的理論做成一張表：理論、代表人物、核心主張、國小教室例子、考過的題號。",
+        "存在主義和進步主義最容易混在哪裡？用兩個教室情境讓我分辨。",
+        "六年來考最多次的理論前十名，列出題號。",
+        "給我 115-非1，我寫完再請你照四段格式批改。"]},
+ {id:"cur", name:"課程教學與評量", time:"80 分鐘", score:"選擇 50／非選 30／綜合 20",
+  nb:"https://notebook.google.com/notebook/ecadff03-b3dd-4129-af1b-3dd55cbc5f92",
+  tip:"手寫題常要標 A、B、C 分項作答：題目要幾項就寫幾項，每項一句做法＋一句理由。",
+  unitWord:"單元",
+  units:[
+   ["課程的基本概念","正式／非正式／潛在／懸缺課程、古德拉五個課程層次"],
+   ["課程設計與組織","設計取向、繼續性／順序性／統整性、螺旋式課程、課程統整、逆向設計"],
+   ["課程發展、實施與評鑑","學校本位、慎思模式、忠實觀與相互調適觀、108 課綱、CIPP"],
+   ["議題與多元文化","班克斯四取向、性平、環境教育、SEL"],
+   ["教學理論與模式","發現學習、前導組織、鷹架、蓋聶、ASSURE、5E、精熟學習"],
+   ["教學方法與策略","PBL、合作學習、ORID、差異化教學、數位學習與生成式 AI"],
+   ["教學目標與提問","布魯姆修訂版認知層次、情意目標、目標敘寫、提問設計"],
+   ["評量的觀念與方式","常模／標準參照、形成性與總結性、評量 of／for／as、評分規準"],
+   ["測驗品質與試題分析","信度、效度、難度、鑑別度、誘答力、雙向細目表"]
+  ],
+  asks:["把六年考過的試題分析題全部列出來，教我難度、鑑別度、誘答力怎麼算。",
+        "多學科、科際整合、超學科、相關課程四種統整模式，用同一個『校園植物』主題各舉一個例子讓我分辨。",
+        "古德拉的五個課程層次，用一個教室故事串起來講。",
+        "給我 112-非1，我寫完再請你批改。"]},
+ {id:"dev", name:"學習者發展與適性輔導", time:"80 分鐘", score:"選擇 50／非選 30／綜合 20",
+  nb:"https://notebook.google.com/notebook/ff0eb09f-2351-4cd2-9742-f43bc9eeba02",
+  tip:"一半發展與學習心理學，一半輔導與諮商。先讀第 5 單元（動機）和第 7 單元（諮商學派）。",
+  unitWord:"單元",
+  units:[
+   ["認知發展與大腦","皮亞傑、維高斯基、前額葉、海馬迴"],
+   ["社會、情緒與道德發展","艾瑞克森、馬西亞、柯柏格、觀點取替、SEL"],
+   ["智力與創造力","史坦柏格三元論、迦納多元智能、擴散思考"],
+   ["訊息處理與記憶","工作記憶、集組化、認知負荷、後設認知、執行功能"],
+   ["學習動機","溫納歸因、目標導向、自我效能、自我決定論、成長心態"],
+   ["行為學派與社會學習","增強時制、負增強、代幣制度、行為功能分析、班度拉"],
+   ["諮商學派與技術","個人中心、理情、現實治療、阿德勒、完形、焦點解決、敘事"],
+   ["班級經營與危機輔導","三級輔導、霸凌、自殺防治守門人、悲傷輔導、輔導倫理"],
+   ["特殊需求學生","ADHD、學習障礙、IEP 與《特殊教育法》、網路成癮"]
+  ],
+  asks:["把六年考過的溫納歸因題全部列出來，教我內外、穩定、可控怎麼判斷。",
+        "同一個學生上課頂嘴，個人中心、理情、現實治療、阿德勒四個學派的老師各會怎麼說？",
+        "增強時制四種，各舉一個教室例子。",
+        "給我 115-綜6 行為功能分析，我畫表作答後請你批改。"]}
+];
+const VIDEO_PAGE = "https://paul1357921-creator.github.io/math-rescue-videos/";
+const VIDEO_TITLES = {1:"這是哪一種比較？",2:"看起來變了，量真的變了嗎？",3:"讀尺和秤之前，先看什麼？",
+ 4:"時間題：先問「哪一時」還是「多久」",5:"鐘面為什麼難讀？撥鐘要轉幾度？",6:"這份資料該用哪一種圖或表？",
+ 7:"圖畫對了嗎？讀得準嗎？",8:"國小的「可能性」：只說文字，不算機率",9:"文字題：先問「在問什麼」，不要找關鍵字",
+ 10:"分數是「誰的」幾分之幾？",11:"等號、計算順序、三個運算律",12:"手寫題怎麼答：布情境、畫圖、說明"};
+
+/* ====== 紀錄（只存在這台裝置的瀏覽器） ====== */
+const KEY="jiaojian-guide-v1";
+let DB=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{log:[],notes:{}}}catch(e){return {log:[],notes:{}}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("這個瀏覽器不能存紀錄，請改用 Chrome 或 Safari 開")}}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const MARK={ok:{t:"會",s:"○"},mid:{t:"猜對",s:"△"},bad:{t:"錯",s:"×"}};
+
+function tally(sid,u){const r={ok:0,mid:0,bad:0};DB.log.forEach(x=>{if(x.s===sid&&(u==null||x.u===u))r[x.m]++});return r}
+function unitsTouched(sid){return new Set(DB.log.filter(x=>x.s===sid).map(x=>x.u)).size}
+function streak(){const days=new Set(DB.log.map(x=>x.d));let n=0;const d=new Date();
+  if(!days.has(today()))d.setDate(d.getDate()-1);
+  while(true){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+   if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
+function daysLeft(){const e=new Date(EXAM_DATE+"T00:00:00");const t=new Date(today()+"T00:00:00");return Math.round((e-t)/864e5)}
+
+function suggest(){ // 進度最少的科目裡，第一個還沒碰過的單元
+  let best=null;
+  S.forEach(s=>{const p=unitsTouched(s.id)/s.units.length;if(!best||p<best.p)best={s,p}});
+  const s=best.s;const touched=new Set(DB.log.filter(x=>x.s===s.id).map(x=>x.u));
+  let u=s.units.findIndex((_,i)=>!touched.has(i+1));if(u<0)u=0;return {s,u:u+1};
+}
+
+/* ====== 畫面 ====== */
+const app=document.getElementById("app");
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),1600)}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("已複製，到 NotebookLM 貼上"),()=>{
+  const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();toast("已複製，到 NotebookLM 貼上")})}
+
+function home(){
+  const sg=suggest();
+  const recent=DB.log.slice(-6).reverse();
+  app.innerHTML=`
+  <header class="top"><h1>教檢共學指南</h1><p>國民小學類科．五科一頁看完，點進去就能練</p></header>
+  <div class="stats">
+    <div class="stat"><b>${daysLeft()}</b><span>天後考試（${EXAM_DATE.slice(5).replace("-","/")}）</span></div>
+    <div class="stat"><b>${streak()}</b><span>連續讀書天數</span></div>
+    <div class="stat"><b>${DB.log.length}</b><span>累計記錄題數</span></div>
+  </div>
+  <div class="panel today">
+    <h2>今天讀這個（15 分鐘）</h2>
+    <p><b>${esc(sg.s.name)}．第 ${sg.u} ${sg.s.unitWord}：${esc(sg.s.units[sg.u-1][0])}</b></p>
+    <p class="muted">自動挑「進度最少的那科」裡還沒讀過的單元。不想讀這個，就從下面自己挑。</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" onclick="go('${sg.s.id}',${sg.u})">開始</button>
+      <button class="btn" onclick="copy(diag('${sg.s.id}',${sg.u}))">複製今天的問法</button>
+    </div>
+  </div>
+  <div class="subjects">
+   ${S.map(s=>{const n=unitsTouched(s.id);const t=tally(s.id);return `
+    <button class="subj" onclick="go('${s.id}')">
+      <h3>${esc(s.name)}</h3>
+      <div class="meta">${esc(s.time)}．${esc(s.score)}</div>
+      <div class="bar"><i style="width:${Math.round(n/s.units.length*100)}%"></i></div>
+      <div class="meta">讀過 ${n}／${s.units.length} ${s.unitWord}．會 ${t.ok}　猜對 ${t.mid}　錯 ${t.bad}</div>
+    </button>`}).join("")}
+  </div>
+  <div class="panel warn">
+    <h2>作答前先別看建議按鈕</h2>
+    <p>NotebookLM 會在對話框下方自動跳出幾個「建議回覆」，有時直接寫著正確答案（例如「1. C / 2. D」）。設定關不掉，寫完自己的答案前，眼睛先避開那一排。</p>
+  </div>
+  <div class="panel">
+    <h2>每天怎麼用</h2>
+    <p>1. 按「今天讀這個」或點一科，打開那科的 NotebookLM。</p>
+    <p>2. 按「複製」把問法貼進對話框，它會出題、先不給答案。</p>
+    <p>3. 跟 AI 只要回答案（例如「1. B」）就好；<b>會、猜對、錯在這頁按按鈕記</b>，不用打符號。</p>
+    <p>4. 猜對和錯的題目，請 AI 講清楚，再出一題同觀念的題目。</p>
+    <p class="muted">讀不完沒關係，有讀就算。每週留一天空白日補進度。</p>
+  </div>
+  <div class="panel">
+    <h2>及格規定</h2>
+    <table class="rules">
+      <tr><td>1</td><td>五科平均滿 60 分（總分 300）</td></tr>
+      <tr><td>2</td><td>不能有兩科都未滿 50 分</td></tr>
+      <tr><td>3</td><td>不能有一科零分（缺考算零分）</td></tr>
+    </table>
+    <p class="muted">→ 每科都至少拿 50 分最安全，任何一科都不能放掉。依《教師資格考試辦法》第 9 條。</p>
+  </div>
+  <div class="panel">
+    <h2>最近的紀錄</h2>
+    ${recent.length?`<ul class="log">${recent.map(logItem).join("")}</ul>`:`<p class="muted">還沒有紀錄。做完題目按「會／猜對／錯」就會出現在這裡。</p>`}
+    <div class="row" style="margin-top:10px">
+      <button class="btn small" onclick="report()">複製本週小結（傳給陪讀的人）</button>
+      <button class="btn small" onclick="exportData()">備份紀錄</button>
+      <button class="btn small" onclick="importData()">還原備份</button>
+    </div>
+    <p class="muted">紀錄只存在這支手機（或這台電腦）的瀏覽器裡。換裝置或清除瀏覽資料前，先按「備份紀錄」。</p>
+  </div>
+  <div class="panel">
+    <h2>其他資源</h2>
+    <p><a href="${VIDEO_PAGE}" target="_blank" rel="noopener">數學解說影片（12 集，第 1–3 章）</a></p>
+    <p class="muted">考試日期以教育部最新公告為準；教檢規劃改為一年兩次，時程待公告。</p>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function logItem(x){const s=S.find(y=>y.id===x.s);return `<li><span>${x.d.slice(5).replace("-","/")}　${esc(s?s.name:"")} 第 ${x.u} ${s?s.unitWord:""}${x.q?"．"+esc(x.q):""}</span><span class="tag ${x.m}">${MARK[x.m].t}</span></li>`}
+
+function diag(sid,u){const s=S.find(x=>x.id===sid);const name=s.units[u-1][0];
+  if(sid==="guo"&&u<=6) return `今天讀第 ${u} 單元「${name}」，給我一個考古題題組，先不要給答案。`;
+  if(sid==="guo") return `今天練綜合題短答，給我一題考古題，我寫完再請你照規則批改。`;
+  return `今天讀第 ${u} ${s.unitWord}「${name}」，先用 3 題考古題診斷我，不要先給答案。`}
+function prompts(sid,u){const s=S.find(x=>x.id===sid);const name=s.units[u-1][0];const w=s.unitWord;
+  return [diag(sid,u),
+   `今天好累，給我一題第 ${u} ${w}的題目就好。`,
+   `第 ${u} ${w}「${name}」最容易搞混的觀念有哪些？各用一個國小教室例子講給我聽。`,
+   `把第 ${u} ${w}考過的考古題題號全部列出來，標出哪幾題是手寫題。`]}
+
+function go(sid,open){
+  const s=S.find(x=>x.id===sid);
+  app.innerHTML=`
+  <div class="back"><button class="btn small" onclick="home()">← 回總覽</button></div>
+  <header class="top"><h1>${esc(s.name)}</h1><p>${esc(s.time)}．${esc(s.score)}</p></header>
+  <div class="panel">
+    <p>${esc(s.tip)}</p>
+    <div class="row" style="margin-top:8px">
+      <a class="btn primary" href="${s.nb}" target="_blank" rel="noopener">打開這科的 NotebookLM</a>
+    </div>
+  </div>
+  ${s.units.map((u,i)=>unitBlock(s,i+1,open===i+1)).join("")}
+  <div class="panel">
+    <h2>這科好用的問法</h2>
+    ${s.asks.map(a=>`<div class="prompt"><span>${esc(a)}</span><button class="btn small" onclick='copy(${JSON.stringify(a)})'>複製</button></div>`).join("")}
+  </div>`;
+  window.scrollTo(0,0);
+  if(open){const el=document.getElementById("u-"+open);if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}
+}
+function unitBlock(s,n,open){
+  const t=tally(s.id,n);const key=s.id+"-"+n;const notes=DB.notes[key]||[];
+  const vids=(s.videos&&s.videos[n])||[];
+  return `<details class="unit" id="u-${n}" ${open?"open":""}>
+   <summary><span class="num">${n}</span><span class="ttl"><b>${esc(s.units[n-1][0])}</b><small>${esc(s.units[n-1][1])}</small></span>
+   <span class="tally">○${t.ok} △${t.mid} ×${t.bad}</span></summary>
+   <div class="body">
+    <h4>複製問法，貼到 NotebookLM</h4>
+    ${prompts(s.id,n).map(p=>`<div class="prompt"><span>${esc(p)}</span><button class="btn small" onclick='copy(${JSON.stringify(p)})'>複製</button></div>`).join("")}
+    <div class="row" style="margin-top:6px"><a class="btn small" href="${s.nb}" target="_blank" rel="noopener">打開 NotebookLM</a></div>
+    ${vids.length?`<h4>解說影片</h4><div class="vids">${vids.map(v=>`<a href="${VIDEO_PAGE}" target="_blank" rel="noopener">第 ${v} 集｜${esc(VIDEO_TITLES[v])}</a>`).join("")}</div>`:""}
+    <h4>做完一題，按一下記錄</h4>
+    <div class="marks">
+      ${["ok","mid","bad"].map(m=>`<button class="mark ${m}" onclick="rec('${s.id}',${n},'${m}')">${MARK[m].t}<small>${MARK[m].s}</small></button>`).join("")}
+    </div>
+    <input class="qno" id="q-${key}" placeholder="題號（可不填），例：115-選3">
+    <div class="row" style="margin-top:8px"><button class="btn small" onclick="undo('${s.id}',${n})">復原上一筆</button></div>
+    <h4>我的筆記連結</h4>
+    <div class="notes">${notes.map((x,i)=>`<div class="row"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name||x.url)}</a><button class="btn small" onclick="delNote('${key}',${i})">刪除</button></div>`).join("")||`<span class="muted">把 NotebookLM 產生的摘要、你自己的 Google 文件或影片連結貼在這裡，下次一點就到。</span>`}</div>
+    <div class="notes-input"><input id="n-${key}" placeholder="貼上連結"><button class="btn small" onclick="addNote('${key}')">加入</button></div>
+   </div></details>`;
+}
+function rec(sid,u,m){const el=document.getElementById("q-"+sid+"-"+u);const q=el?el.value.trim():"";
+  DB.log.push({d:today(),s:sid,u,m,q});save();toast("記下了："+MARK[m].t);go(sid,u)}
+function undo(sid,u){for(let i=DB.log.length-1;i>=0;i--){if(DB.log[i].s===sid&&DB.log[i].u===u){DB.log.splice(i,1);save();toast("已復原");go(sid,u);return}}toast("這單元沒有紀錄")}
+function addNote(key){const el=document.getElementById("n-"+key);const url=el.value.trim();if(!/^https?:\/\//.test(url)){toast("請貼上 http 開頭的連結");return}
+  const name=prompt("幫這個連結取個名字（可留空）","")||"";(DB.notes[key]=DB.notes[key]||[]).push({url,name});save();const [sid,u]=key.split("-");go(sid,+u)}
+function delNote(key,i){if(!confirm("刪除這個連結？"))return;DB.notes[key].splice(i,1);save();const [sid,u]=key.split("-");go(sid,+u)}
+
+function report(){const d=new Date();d.setDate(d.getDate()-6);const from=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const wk=DB.log.filter(x=>x.d>=from);const days=new Set(wk.map(x=>x.d)).size;
+  const lines=S.map(s=>{const r={ok:0,mid:0,bad:0};wk.filter(x=>x.s===s.id).forEach(x=>r[x.m]++);const n=r.ok+r.mid+r.bad;
+    return n?`${s.name}：${n} 題（會 ${r.ok}、猜對 ${r.mid}、錯 ${r.bad}）`:null}).filter(Boolean);
+  const wrong=wk.filter(x=>x.m!=="ok"&&x.q).map(x=>x.q);
+  const t=`本週教檢小結（${from.slice(5).replace("-","/")} 起）\n讀了 ${days} 天、${wk.length} 題\n${lines.join("\n")||"這週還沒有紀錄"}${wrong.length?"\n要再練：" + wrong.join("、"):""}\n離考試 ${daysLeft()} 天`;
+  copy(t)}
+function exportData(){const b=new Blob([JSON.stringify(DB)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="教檢紀錄備份_"+today()+".json";a.click()}
+function importData(){const i=document.createElement("input");i.type="file";i.accept=".json,application/json";
+  i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.log))throw 0;
+   if(!confirm("用備份檔取代目前的紀錄？"))return;DB={log:d.log,notes:d.notes||{}};save();home();toast("已還原")}catch(e){toast("這不是備份檔")}})};i.click()}
+
+home();
+</script>
+</body>
+</html>
