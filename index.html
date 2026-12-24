@@ -195,12 +195,34 @@ const VIDEO_TITLES = {1:"這是哪一種比較？",2:"看起來變了，量真�
 
 /* ====== 紀錄（只存在這台裝置的瀏覽器） ====== */
 const KEY="jiaojian-guide-v1";
+const MARK={ok:{t:"會",s:"○"},mid:{t:"猜對",s:"△"},bad:{t:"錯",s:"×"}};
+/* 題號：115-選3、112-非1、115-綜6、110-問2、115-選21-25、115-寫作 */
+const QID="\\d{3}\\s*[-–—−]?\\s*(?:選|非|綜|問|寫作|寫)(?:擇|選擇)?\\s*\\d*(?:\\s*[-–—−~]\\s*\\d{1,2}(?!\\d))?";
+function normQ(q){const t=String(q||"").normalize("NFKC").replace(/[\s【】\[\]()]/g,"").replace(/[–—−~]/g,"-");
+  return new RegExp("^"+QID+"$").test(t)?t.replace(/^(\d{3})-?/,"$1-").replace("選擇","選").replace("非選","非"):""}
+const MK=[[/^(不太會|不會|答錯|猜錯|錯誤|錯|×|x|✗|✘|❌)$/i,"bad"],[/^(猜對|猜的|猜|△)$/,"mid"],[/^(答對|會|對|○|✓|✔|✅)$/,"ok"]];
+const MKRE=/^(.*?)[\s:(]*(不太會|不會|答錯|猜錯|錯誤|猜對|猜的|答對|猜|會|對|錯|○|△|×|✓|✔|✅|✗|✘|❌|x)[\s).。]*$/i;
+/* 把「115-選3 會、112-選8 不會」拆成一題一筆；看不懂的放 bad，不猜 */
+function parseItems(text){const good=[],bad=[];
+  String(text).normalize("NFKC").replace(/[【】\[\]]/g," ").replace(new RegExp("(^|\\D)("+QID+")","g"),"$1\n$2").split(/[\n、,;/|]+/).forEach(c=>{
+    const t=c.trim();if(!t||/^[.。\s]+$/.test(t))return;const m=t.match(MKRE);
+    const q=m?m[1].trim():"";const id=normQ(q);
+    if(m&&(id||(!/\d{3}/.test(q)&&/題/.test(q)&&!/[不沒未]/.test(q))))good.push({m:MK.find(k=>k[0].test(m[2]))[1],q:id||q});
+    else bad.push(t)});
+  return {good,bad}}
+/* 舊版會把「112-選8 不會」記成「112-選8 不」＋會；讀取時還原。原始資料另存一份 */
+function repair(log){let n=0;const out=[];log.forEach(x=>{
+    if(x.q&&MARK[x.m]&&!normQ(x.q)&&new RegExp(QID).test(String(x.q).normalize("NFKC"))){const r=parseItems(x.q+MARK[x.m].t);
+      if(r.good.length&&!r.bad.length){n++;r.good.forEach(g=>out.push({...x,m:g.m,q:g.q}));return}}
+    out.push(x)});return {log:out,n}}
 let DB=load();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{log:[],notes:{}}}catch(e){return {log:[],notes:{}}}}
+function load(){let raw,d;try{raw=localStorage.getItem(KEY);d=JSON.parse(raw)}catch(e){}
+  if(!d||!Array.isArray(d.log))return {log:[],notes:{}};
+  d.notes=d.notes||{};const r=repair(d.log);
+  if(r.n){d.log=r.log;try{localStorage.setItem(KEY+"-before-repair",raw);localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+  return d}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("這個瀏覽器不能存紀錄，請改用 Chrome 或 Safari 開")}}
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const MARK={ok:{t:"會",s:"○"},mid:{t:"猜對",s:"△"},bad:{t:"錯",s:"×"}};
-
 function tally(sid,u){const r={ok:0,mid:0,bad:0};DB.log.forEach(x=>{if(x.s===sid&&(u==null||x.u===u))r[x.m]++});return r}
 function unitsTouched(sid){return new Set(DB.log.filter(x=>x.s===sid).map(x=>x.u)).size}
 function streak(){const days=new Set(DB.log.map(x=>x.d));let n=0;const d=new Date();
@@ -209,12 +231,44 @@ function streak(){const days=new Set(DB.log.map(x=>x.d));let n=0;const d=new Dat
    if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
 function daysLeft(){const e=new Date(EXAM_DATE+"T00:00:00");const t=new Date(today()+"T00:00:00");return Math.round((e-t)/864e5)}
 
-function suggest(){ // 進度最少的科目裡，第一個還沒碰過的單元
+function dayGap(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5)}
+function addDays(k,n){const d=new Date(k+"T00:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function suggest(){ // 先把每個單元讀過一次（進度最少的科目優先）；都讀過後，挑最久沒讀、錯最多的
   let best=null;
-  S.forEach(s=>{const p=unitsTouched(s.id)/s.units.length;if(!best||p<best.p)best={s,p}});
-  const s=best.s;const touched=new Set(DB.log.filter(x=>x.s===s.id).map(x=>x.u));
-  let u=s.units.findIndex((_,i)=>!touched.has(i+1));if(u<0)u=0;return {s,u:u+1};
-}
+  S.forEach(s=>{const p=unitsTouched(s.id)/s.units.length;if(p<1&&(!best||p<best.p))best={s,p}});
+  if(best){const s=best.s;const touched=new Set(DB.log.filter(x=>x.s===s.id).map(x=>x.u));
+    return {s,u:s.units.findIndex((_,i)=>!touched.has(i+1))+1,again:false}}
+  let top=null;
+  S.forEach(s=>s.units.forEach((_,i)=>{const t=tally(s.id,i+1);let last=0;DB.log.forEach((x,k)=>{if(x.s===s.id&&x.u===i+1)last=k});
+    const score=dayGap(DB.log[last].d,today())*(1+2*(t.bad+t.mid/2)/(t.ok+t.mid+t.bad));
+    if(!top||score>top.score||(score===top.score&&last<top.last))top={s,u:i+1,score,last,again:true}}));
+  return top}
+
+/* 錯題複習：錯的隔 1、3、7、14 天，猜對的從 3 天開始；不同天連續答對兩次就過關 */
+const GAPS=[1,3,7,14];
+function reviews(){const m=new Map();
+  DB.log.forEach(x=>{const q=normQ(x.q);if(!q||!S.some(s=>s.id===x.s))return;const k=x.s+"|"+q;let c=m.get(k);
+    if(!c){if(x.m==="ok")return;c={s:x.s,q,step:-1,run:0,d:""};m.set(k,c)}
+    c.u=x.u;const same=c.d===x.d;
+    if(x.m==="bad"){c.step=0;c.run=0}
+    else if(same)return;
+    else if(x.m==="mid"){c.step=Math.min(Math.max(c.step+1,1),3);c.run=0}
+    else{c.run++;c.step=Math.min(c.step+1,3);if(c.run>=2){m.delete(k);return}}
+    c.d=x.d;c.due=addDays(x.d,GAPS[c.step])});
+  return [...m.values()].sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)}
+function dueOf(sid){const t=today();return reviews().filter(c=>c.due<=t&&(!sid||c.s===sid))}
+const PER=5;
+function reviewPrompt(sid){const s=S.find(x=>x.id===sid);
+  return `今天先複習，請重考我這幾題：${dueOf(sid).slice(0,PER).map(c=>`${c.q}（第${c.u}${s.unitWord}）`).join("、")}。一次最多 3 題，先給題目，不要給答案。最後給今日紀錄時，每題都用括號裡的${s.unitWord}和原本的題號。`}
+function reviewPanel(){const all=reviews();if(!all.length)return "";
+  const due=dueOf();const wait=all.length-due.length;
+  if(!due.length)return `<div class="panel"><h2>今天沒有要複習的題目</h2><p class="muted">還有 ${wait} 題排在後面，最近一次是 ${all[0].due.slice(5).replace("-","/")}。</p></div>`;
+  return `<div class="panel today"><h2>先複習這幾題（${due.length} 題到期）</h2>
+    <p class="muted">以前錯過或猜對的題目，時間到了會自己回來。不同天連續答對兩次就過關。</p>
+    ${S.map(s=>{const d=due.filter(c=>c.s===s.id);if(!d.length)return "";return `<div style="margin-top:12px">
+      <p><b>${esc(s.name)}</b>　${d.slice(0,PER).map(c=>esc(c.q)).join("、")}${d.length>PER?`<span class="muted">（還有 ${d.length-PER} 題，下次再練）</span>`:""}</p>
+      <div class="row"><button class="btn small primary" onclick="copy(reviewPrompt('${s.id}'))">複製複習問法</button><a class="btn small" href="${s.nb}" target="_blank" rel="noopener">打開 NotebookLM</a></div></div>`}).join("")}
+  </div>`}
 
 /* ====== 畫面 ====== */
 const app=document.getElementById("app");
@@ -251,10 +305,11 @@ function home(){
     <div class="stat"><b>${streak()}</b><span>連續讀書天數</span></div>
     <div class="stat"><b>${DB.log.length}</b><span>累計記錄題數</span></div>
   </div>
+  ${reviewPanel()}
   <div class="panel today">
     <h2>今天讀這個（15 分鐘）</h2>
     <p><b>${esc(sg.s.name)}．第 ${sg.u} ${sg.s.unitWord}：${esc(sg.s.units[sg.u-1][0])}</b></p>
-    <p class="muted">自動挑「進度最少的那科」裡還沒讀過的單元。不想讀這個，就從下面自己挑。</p>
+    <p class="muted">${sg.again?"每個單元都讀過一輪了，現在自動挑「最久沒讀、錯最多」的單元。":"自動挑「進度最少的那科」裡還沒讀過的單元。"}不想讀這個，就從下面自己挑。</p>
     <div class="row" style="margin-top:8px">
       <button class="btn primary" onclick="go('${sg.s.id}',${sg.u})">開始</button>
       <button class="btn" onclick="copy(diag('${sg.s.id}',${sg.u}))">複製今天的問法</button>
@@ -276,6 +331,7 @@ function home(){
   </div>
   <div class="panel">
     <h2>每天怎麼用</h2>
+    <p>0. 首頁如果出現「先複習這幾題」，先練那幾題，再讀新的。</p>
     <p>1. 按「今天讀這個」或點一科，打開那科的 NotebookLM。</p>
     <p>2. 按「複製」把問法貼進對話框，它會出題、先不給答案。</p>
     <p>3. 作答時只寫答案，<b>沒把握的在後面加「?」</b>，例如「1. C / 2. D? / 3. A」。AI 批改時會照這個判斷：答對沒加?＝會、答對有加?＝猜對、答錯＝錯。</p>
@@ -305,7 +361,7 @@ function home(){
   <div class="panel">
     <h2>其他資源</h2>
     <p><a href="${VIDEO_PAGE}" target="_blank" rel="noopener">數學解說影片（26 集，第 1–6 章）</a></p>
-    <p class="muted">考試日期以教育部最新公告為準；教檢規劃改為一年兩次，時程待公告。</p>
+    <p class="muted">116 年度考試日期為 2027/6/13（日），教育部已公告。教檢已改為一年兩次，115 年度第 2 次在 2027/1/27 舉行。報名與簡章請看<a href="https://tqa.rcpet.edu.tw/TEA_Exam/TEA01.aspx" target="_blank" rel="noopener">教師資格考試官網</a>。</p>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -363,10 +419,9 @@ function unitBlock(s,n,open){
     <div class="notes-input"><input id="n-${key}" placeholder="貼上連結"><button class="btn small" onclick="addNote('${key}')">加入</button></div>
    </div></details>`;
 }
-function rec(sid,u,m){const el=document.getElementById("q-"+sid+"-"+u);const q=el?el.value.trim():"";
+function rec(sid,u,m){const el=document.getElementById("q-"+sid+"-"+u);const v=el?el.value.trim():"";const q=normQ(v)||v;
   DB.log.push({d:today(),s:sid,u,m,q});save();toast("記下了："+MARK[m].t);go(sid,u)}
 function undo(sid,u){for(let i=DB.log.length-1;i>=0;i--){if(DB.log[i].s===sid&&DB.log[i].u===u){DB.log.splice(i,1);save();toast("已復原");go(sid,u);return}}toast("這單元沒有紀錄")}
-const MK={"會":"ok","○":"ok","猜對":"mid","△":"mid","錯":"bad","×":"bad","X":"bad","x":"bad"};
 const END_ASK="今天到這裡，請給我今日紀錄。";
 function pastePanel(sid){const id="paste-"+(sid||"home");const s=S.find(x=>x.id===sid)||S[0];
   return `<div class="panel">
@@ -376,23 +431,25 @@ function pastePanel(sid){const id="paste-"+(sid||"home");const s=S.find(x=>x.id=
     <textarea class="qno" id="${id}" rows="3" placeholder="今日紀錄｜${esc(s.name)}｜第1${s.unitWord}｜115-選3 會、112-選8 猜對、113-選15 錯"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn primary" onclick="importLog('${sid}')">記下來</button></div>
   </div>`}
-function parseLog(text,sid){const out=[];
-  String(text).replace(/[*`>#]/g,"").split(/\n+/).forEach(raw=>{const line=raw.trim();
-    const um=line.match(/第\s*(\d+)\s*(章|單元)/);if(!um)return;
-    const s=S.find(x=>line.includes(x.name))||S.find(x=>line.includes(x.name.slice(0,3)))||S.find(x=>x.id===sid);if(!s)return;
-    const u=+um[1];if(u<1||u>s.units.length)return;
-    const tail=line.slice(line.indexOf(um[0])+um[0].length).replace(/^[\s｜|:：]+/,"");
-    tail.split(/[、，,；;]/).forEach(it=>{const t=it.trim().replace(/[。.]+$/,"");
-      const m=t.match(/^(.*?)[\s：:]*(猜對|會|錯|○|△|×|X|x)$/);
-      if(m)out.push({s:s.id,u,m:MK[m[2]],q:m[1].trim()})})});
-  return out}
-function importLog(sid){const el=document.getElementById("paste-"+(sid||"home"));const items=parseLog(el.value,sid);
-  if(!items.length){toast("看不懂這段：請貼 NotebookLM 給的「今日紀錄｜…」那一行");return}
-  const d=today();const fresh=items.filter(x=>!(x.q&&DB.log.some(y=>y.d===d&&y.s===x.s&&y.u===x.u&&y.q===x.q)));
+const CN={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+function parseLog(text,sid){const out=[],bad=[];let s=S.find(x=>x.id===sid)||null,u=0;
+  String(text).normalize("NFKC").replace(/[*`>#]/g,"").replace(/今日紀錄/g,"\n今日紀錄").split(/\n+/).forEach(raw=>{let line=raw.trim();if(!line)return;
+    const um=line.match(/第\s*(\d+|[一二三四五六七八九])\s*(章|單元)/);
+    if(um){const f=S.find(x=>line.includes(x.name))||S.find(x=>line.includes(x.name.slice(0,3)));
+      if(f)s=f;u=CN[um[1]]||+um[1];
+      if(!s||u<1||u>s.units.length){bad.push(line);u=0;return}
+      line=line.slice(line.indexOf(um[0])+um[0].length).replace(/^[\s|:]+/,"")}
+    else{if(!new RegExp(QID).test(line))return; if(!s||!u){bad.push(line);return}}
+    const r=parseItems(line);r.good.forEach(g=>out.push({s:s.id,u,...g}));bad.push(...r.bad)});
+  return {items:out,bad}}
+function importLog(sid){const el=document.getElementById("paste-"+(sid||"home"));const {items,bad}=parseLog(el.value,sid);
+  const badMsg=bad.length?`\n\n看不懂、不會記下的：\n${bad.join("\n")}\n（請改成「115-選3 會」這種寫法再貼一次，或手動記）`:"";
+  if(!items.length){bad.length?alert("這段沒有記下任何題目。"+badMsg):toast("看不懂這段：請貼 NotebookLM 給的「今日紀錄｜…」那一行");return}
+  const d=today();const fresh=items.filter(x=>!(x.q&&DB.log.some(y=>y.d===d&&y.s===x.s&&y.u===x.u&&y.q===x.q&&y.m===x.m)));
   const skip=items.length-fresh.length;
-  if(!fresh.length){toast("這些題目今天都記過了");return}
+  if(!fresh.length){bad.length?alert("看得懂的題目今天都記過了。"+badMsg):toast("這些題目今天都記過了");return}
   const list=fresh.map(x=>{const s=S.find(y=>y.id===x.s);return `${s.name} 第 ${x.u} ${s.unitWord}　${x.q||"（沒寫題號）"}　${MARK[x.m].t}`}).join("\n");
-  if(!confirm(`要記下這 ${fresh.length} 題嗎？\n\n${list}`+(skip?`\n\n（另有 ${skip} 題今天已記過，會略過）`:"")))return;
+  if(!confirm(`要記下這 ${fresh.length} 題嗎？\n\n${list}`+(skip?`\n\n（另有 ${skip} 題今天已記過，會略過）`:"")+badMsg))return;
   fresh.forEach(x=>DB.log.push({d,...x}));save();toast(`記下 ${fresh.length} 題`);sid?go(sid):home()}
 function addNote(key){const el=document.getElementById("n-"+key);const url=el.value.trim();if(!/^https?:\/\//.test(url)){toast("請貼上 http 開頭的連結");return}
   const name=prompt("幫這個連結取個名字（可留空）","")||"";(DB.notes[key]=DB.notes[key]||[]).push({url,name});save();const [sid,u]=key.split("-");go(sid,+u)}
@@ -409,7 +466,7 @@ function exportData(){const b=new Blob([JSON.stringify(DB)],{type:"application/j
   a.href=URL.createObjectURL(b);a.download="教檢紀錄備份_"+today()+".json";a.click()}
 function importData(){const i=document.createElement("input");i.type="file";i.accept=".json,application/json";
   i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.log))throw 0;
-   if(!confirm("用備份檔取代目前的紀錄？"))return;DB={log:d.log,notes:d.notes||{}};save();home();toast("已還原")}catch(e){toast("這不是備份檔")}})};i.click()}
+   if(!confirm("用備份檔取代目前的紀錄？"))return;DB={log:repair(d.log).log,notes:d.notes||{}};save();home();toast("已還原")}catch(e){toast("這不是備份檔")}})};i.click()}
 
 home();
 </script>
